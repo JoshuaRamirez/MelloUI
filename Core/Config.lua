@@ -5248,8 +5248,11 @@ do
 		page.stages = {}
 		for _, kind in ipairs(kinds) do
 			-- (beside its rows: the left column, its caption under it; across: the page's width)
-			local beside = page.beside and not CP.Kind(kind).across
-			local stage = CP.Kind(kind) and CP.Make(page, kind, SKIN, { width = beside and DUI.LEFT_W or page.width - PAD * 2,
+			-- (a kind that no loaded addon registered -- MelloUI_PersonalDisplay unticked: no stage for it, as the line
+			-- below always meant; the `across` read here was made before that check)
+			local def = CP.Kind(kind)
+			local beside = page.beside and not (def and def.across)
+			local stage = def and CP.Make(page, kind, SKIN, { width = beside and DUI.LEFT_W or page.width - PAD * 2,
 				x = PAD, captionBelow = beside or nil,
 				anchor = page, scroll = window and window.scroll, onSelect = DUI.StageSelected(page),
 				onPick = DUI.StagePicked(page), onState = DUI.StageState(page) })
