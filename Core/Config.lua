@@ -177,6 +177,9 @@ local DEFAULT_ICON = ICON .. "INV_Misc_QuestionMark"
 -- new version in, the oldest out. Tools/lint/check_whats_new.py checks it (the
 -- suite and release.py).
 local CHANGELOG = {
+	{ version = "2.1.117", lines = {
+		"Minimap: other addons' minimap buttons stand on the minimap's edge again with the AddOns Group off, and follow its size and shape.",
+	} },
 	{ version = "2.1.116", lines = {
 		"New: Dungeon Call. Your Group Finder listing calls the other MelloUI players who fit the dungeon; they pick a role and join.",
 		"Dungeon Call: the caller gets one list of everyone who joined, with an Invite button each; a new Services button under the minimap switches it off and on.",
@@ -210,10 +213,6 @@ local CHANGELOG = {
 	{ version = "2.1.113", lines = {
 		"Fixed (controller): with Bank By Kind on, opening the bank in the controller UI could end in blocked actions afterwards.",
 	} },
-	{ version = "2.1.112", lines = {
-		"Fixed: the target's and the focus's portrait was missing since 2.1.109, in Modern and Oldschool.",
-		"Unit Frames: the mirrored target and focus frames of 2.1.109 are off for now. Both are back on their 2.1.108 layout.",
-	} },
 }
 
 -- (2.1.84; the user, 2026-11-24, of "What's new that opens the setting": "continue with 3, 4, 5, 6, 7") where a What's
@@ -224,12 +223,12 @@ local CHANGELOG = {
 -- setup does not have (a feature addon not loaded) leaves the line plain. Kept in step with CHANGELOG above, line by
 -- line (Tools/lint/check_whats_new.py: no version and no line here that is not there)
 local NEWS_GO = {
+	["2.1.117"] = { "Services.addonButtons" },
 	["2.1.116"] = { "DungeonCall.!enabled", false, false, "Book.!enabled" },
 	["2.1.115"] = { false, false, false, false },
 	["2.1.114"] = { false, "PersonalDisplay.followJump", "Widgets.buffNames", "Widgets.enchantPicks", "Widgets.enchantMarks",
 		false, false, false },
 	["2.1.113"] = { false },
-	["2.1.112"] = { false, false },
 }
 local LINKS = {
 	{ "GitHub", "https://github.com/MelloCro/MelloUI" },
@@ -5249,8 +5248,11 @@ do
 		page.stages = {}
 		for _, kind in ipairs(kinds) do
 			-- (beside its rows: the left column, its caption under it; across: the page's width)
-			local beside = page.beside and not CP.Kind(kind).across
-			local stage = CP.Kind(kind) and CP.Make(page, kind, SKIN, { width = beside and DUI.LEFT_W or page.width - PAD * 2,
+			-- (a kind that no loaded addon registered -- MelloUI_PersonalDisplay unticked: no stage for it, as the line
+			-- below always meant; the `across` read here was made before that check)
+			local def = CP.Kind(kind)
+			local beside = page.beside and not (def and def.across)
+			local stage = def and CP.Make(page, kind, SKIN, { width = beside and DUI.LEFT_W or page.width - PAD * 2,
 				x = PAD, captionBelow = beside or nil,
 				anchor = page, scroll = window and window.scroll, onSelect = DUI.StageSelected(page),
 				onPick = DUI.StagePicked(page), onState = DUI.StageState(page) })
