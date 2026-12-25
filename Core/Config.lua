@@ -178,7 +178,7 @@ local DEFAULT_ICON = ICON .. "INV_Misc_QuestionMark"
 -- suite and release.py).
 local CHANGELOG = {
 	{ version = "2.1.117", lines = {
-		"Minimap: other addons' minimap buttons stand on the minimap's edge again with the AddOns Group off, and follow its size and shape.",
+		"Minimap: other addons' minimap buttons now stand round the outside of the map; drag one to move it, or choose the AddOns button instead.",
 	} },
 	{ version = "2.1.116", lines = {
 		"New: Dungeon Call. Your Group Finder listing calls the other MelloUI players who fit the dungeon; they pick a role and join.",
@@ -223,7 +223,7 @@ local CHANGELOG = {
 -- setup does not have (a feature addon not loaded) leaves the line plain. Kept in step with CHANGELOG above, line by
 -- line (Tools/lint/check_whats_new.py: no version and no line here that is not there)
 local NEWS_GO = {
-	["2.1.117"] = { "Services.addonButtons" },
+	["2.1.117"] = { "Services.addonPlace" },
 	["2.1.116"] = { "DungeonCall.!enabled", false, false, "Book.!enabled" },
 	["2.1.115"] = { false, false, false, false },
 	["2.1.114"] = { false, "PersonalDisplay.followJump", "Widgets.buffNames", "Widgets.enchantPicks", "Widgets.enchantMarks",

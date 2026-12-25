@@ -1233,7 +1233,7 @@ function L.Define(R, Link)
 	R("Minimap", "services:button", "General", "Services.showButton")
 	R("Minimap", "services:button", "Look", "Services.roundIcons")
 	-- (0.22.0, a player's request: the addons' minimap buttons gathered into the row's AddOns group)
-	R("Minimap", "services:tray", "General", "Services.addonButtons")
+	R("Minimap", "services:tray", "General", "Services.addonPlace")
 	-- the painted minimap (Oldschool: its switch -- with MelloUI's minimap on -- and its Shape, Round or Square)
 	R("Oldschool", "Painted Skins", "Look", "UIModifications.MinimapKit", { name = "Minimap",
 		when = { key = "MinimapPanel.!enabled", value = true, line = "Only with MelloUI's minimap on" } })
