@@ -58,7 +58,10 @@ function Frame:GetEffectiveScale() return self.scale or (self.parent and self.pa
 function Frame:GetNumPoints() return #self.points end
 function Frame:GetPoint() local p = self.points[1]; if p then return p[1], p[2], p[3], p[4], p[5] end end
 function Frame:ClearAllPoints() self.points = {} end
-function Frame:SetPoint(a, b, c, d, e) self.points[#self.points + 1] = { a, b, c, d, e } end
+function Frame:SetPoint(a, b, c, d, e)
+	if self.points[1] and self.points[1][1] == a then self.points[1] = { a, b, c, d, e } return end
+	self.points[#self.points + 1] = { a, b, c, d, e }
+end
 function Frame:GetRect() return self.l, self.b, self.w, self.h end
 function Frame:GetCenter() return self.l + self.w / 2, self.b + self.h / 2 end
 function Frame:GetChildren()
@@ -302,6 +305,52 @@ R.Apply()
 ok(outside(gk) and outside(coins), "and round the map again")
 S.db.addonPlace, S.db.showBar = "group", false
 ok(S:AddonRingWanted(), "with no bar to gather into, round the map")
+
+--------------------------------------------------------------------------------
+-- His report of 25 Dec: buttons on the old round path inside the square map
+do
+	S.db.addonPlace, S.db.showBar = "ring", true
+	placeMap(1340, 660, 268, 198)
+	R.Apply()
+	-- the library lays it again round the game's 198 wide round map (a refresh)
+	q:ClearAllPoints(); q:SetPoint("CENTER", Minimap, "CENTER", -84, 52); run()
+	ok(outside(q), "a refresh onto the old circle is answered")
+	q:Hide(); q:Show(); run()
+	ok(outside(q), "hidden and shown again, still on the edge")
+end
+
+--------------------------------------------------------------------------------
+-- Map pins on the cropped canvas (268 x 268, shown 268 x 198)
+do
+	local shown = frame(nil, MinimapCluster, 268, 198)
+	Minimap.w, Minimap.h = 268, 268
+	modules.MinimapPanel = { MapFrame = function() return shown end }
+	local pins = { minimapPins = {}, AddMinimapIconMap = function() end }
+	LibStub.libs = { ["HereBeDragons-Pins-2.0"] = pins }
+	local function pin(y, data)
+		local f = frame(nil, Minimap, 14, 14)
+		f.a = 0.8
+		f.GetAlpha = function(self) return self.a end
+		f.SetAlpha = function(self, a) self.a = a end
+		f.points = { { "CENTER", Minimap, "CENTER", 0, y } }
+		pins.minimapPins[f] = data or {}
+		return f
+	end
+	assert(loadfile("Modules/MinimapPins.lua"))("MelloUI", ns)
+	local P = MelloUI.MinimapPins
+	local inside, below, edge = pin(20), pin(-120), pin(-134, { floatOnEdge = true })
+	P.Scan()
+	ok(inside.a == 0.8, "a pin on the shown map is left")
+	ok(below.a == 0, "a pin over the Services row is hidden")
+	ok(edge.a == 0.8 and edge.points[1][5] == -92, "an edge pin stands on the shown edge")
+	below:SetAlpha(0.5)
+	ok(below.a == 0, "its addon's alpha does not show it")
+	below:ClearAllPoints(); below:SetPoint("CENTER", Minimap, "CENTER", 0, 10)
+	ok(below.a == 0.5, "back on the map, its own alpha again")
+	modules.MinimapPanel = nil
+	below:ClearAllPoints(); below:SetPoint("CENTER", Minimap, "CENTER", 0, -120)
+	ok(below.a == 0.5, "nothing done on a whole canvas")
+end
 
 print(string.format("%d checks, %d failed", checks, fails))
 os.exit(fails == 0 and 0 or 1)

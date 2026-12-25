@@ -122,6 +122,7 @@ Modules\QuestInk.lua
 Modules\QuestPages.lua
 Modules\Services.lua
 Modules\AddonRing.lua
+Modules\MinimapPins.lua
 Modules\Reminders.lua
 Modules\Restock.lua
 Modules\Widgets.lua
