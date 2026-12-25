@@ -2593,6 +2593,16 @@ function Column.Line()
 	return shown, map, map
 end
 
+-- The frame that stands round the map (the square border while shown, else
+-- the map's shown part): Modules/AddonRing.lua stands the addons' buttons
+-- outside it
+function M:OuterFrame()
+	if not (active and Minimap) then
+		return nil
+	end
+	return (Column.Line())
+end
+
 function M:ColumnWidth()
 	if not (active and Minimap) then
 		return nil, nil

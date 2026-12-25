@@ -67,7 +67,7 @@ local M = MelloUI:RegisterModule("Services", {
 		roundIcons = true,
 		showButton = false,
 		angle = 205,
-		addonButtons = true,   -- (0.22.0) the AddOns group
+		addonPlace = "ring",   -- where other addons' minimap buttons are: "ring" (round the map) or "group"
 		trayDrawer = true,     -- (0.22.1) the trays slide out
 	},
 	options = {
@@ -80,9 +80,13 @@ local M = MelloUI:RegisterModule("Services", {
 		  },
 		  desc = "Groups: one row of group buttons, each opening a list of services with distances. All Buttons: two rows, one icon per service." },
 		-- (0.22.0, a player's request "Minimap bar for addon icons"; the user's pick A of addon_bar_sketch)
-		{ type = "toggle", key = "addonButtons", parent = "showBar", name = "AddOns Group",
-		  search = "addon addons minimap buttons icons libdbicon questie tidy gather",
-		  desc = "Gathers other addons' minimap buttons into an AddOns group on the Services bar. Off: they go back on the minimap." },
+		{ type = "dropdown", key = "addonPlace", name = "Addon Minimap Buttons", new = "2.1.117",
+		  values = {
+			{ value = "ring", label = "Around The Map" },
+			{ value = "group", label = "In The AddOns Button" },
+		  },
+		  search = "addon addons minimap buttons icons libdbicon questie tidy gather around ring edge group",
+		  desc = "Around The Map: other addons' minimap buttons stand evenly round the outside of the map; drag one to change its place. In The AddOns Button: they are listed by a button on the Services bar (with the bar shown and Button Layout on Groups)." },
 		{ type = "slider", key = "barOffset", parent = "showBar", name = "Bar Distance From The Minimap", min = -80, max = 20, step = 2,
 		  desc = "How far below the minimap the Services bar sits." },
 		{ type = "toggle", key = "roundIcons", parent = "showBar", name = "Round Icons",
@@ -1285,7 +1289,7 @@ local eventFrame = CreateFrame("Frame")
 Perf.SetScript(eventFrame, "OnEvent", function(_, event, a1, a2)
 	if event == "ADDON_LOADED" or (event == "PLAYER_ENTERING_WORLD" and (a1 or a2)) then
 		-- (1.2.4) an addon loaded, the login or a reload: its minimap button may be new (the AddOns group)
-		if Addon.Wanted() then
+		if Addon.Wanted() or M:AddonRingWanted() then
 			Addon.Soon()
 		end
 	elseif event == "MERCHANT_SHOW" then
@@ -1373,7 +1377,7 @@ end
 -- the group wanted: Services on, its bar with Groups, AddOns Group on
 function Addon.Wanted()
 	local db = M.db
-	return (M.isEnabled and db and db.showBar and db.buttonLayout ~= "all" and db.addonButtons ~= false) and true or false
+	return (M.isEnabled and db and db.showBar and db.buttonLayout ~= "all" and db.addonPlace == "group") and true or false
 end
 
 function Addon.Holder()
@@ -1432,6 +1436,9 @@ function Addon.Soon()
 		return
 	end
 	Addon.due = true
+	if MelloUI.AddonRing then
+		MelloUI.AddonRing.Soon()
+	end
 	C_Timer.After(0, function()
 		Addon.due = false
 		if Addon.Changed then
@@ -1503,6 +1510,9 @@ function Addon.Own(f, pins)
 	local name = Safe.Text(Safe.Call(f, "GetName"))
 	if not name or Addon.libs[f] or (pins and pins[f]) or Safe.Call(f, "IsForbidden") or Safe.Call(f, "IsProtected") then
 		return nil
+	end
+	if MelloUI.MinimapPins and MelloUI.MinimapPins.IsPin(f) then
+		return nil   -- (a map pin, Questie's own library included)
 	end
 	local maker = Addon.Maker(name)
 	if not maker or maker:sub(1, 7) == "MelloUI" then
@@ -2066,6 +2076,12 @@ function Addon.LayOne(button)
 end
 
 function Addon.Lay()
+	-- Around The Map places them itself (Modules/AddonRing.lua)
+	local ring = MelloUI.AddonRing
+	if ring and ring.Active() then
+		ring.Apply()
+		return
+	end
 	if InCombatLockdown() then
 		MelloUI.Schedule:WhenOutOfCombat(Addon.Lay, "Services: the addons' minimap buttons on the map's edge")
 		return
@@ -2098,6 +2114,27 @@ function M:AddonButtonsOnMap(step)
 	if step ~= "see" then
 		Addon.Lay()
 	end
+end
+
+-- Modules/AddonRing.lua: every addon's minimap button with the name it is kept
+-- under (the library's, else the frame's), and whether they stand round the map
+function M:EachAddonButton(fn)
+	local lib = Addon.Lib()
+	if lib and type(lib.objects) == "table" then
+		for name, button in pairs(lib.objects) do
+			local db = type(button) == "table" and button.db
+			if type(button) == "table" and button.GetParent and not (type(db) == "table" and db.hide == true) then
+				fn(button, name)
+			end
+		end
+	end
+	Addon.ForOwn(function(button)
+		fn(button, button:GetName())
+	end)
+end
+
+function M:AddonRingWanted()
+	return (M.isEnabled and M.db and not Addon.Wanted()) and true or false
 end
 
 -- /mmdump buttons: every addon's minimap button, where it stands and what it fits (MinimapPanel's dump)
@@ -4243,6 +4280,9 @@ function M:OnEnable(db)
 		Addon.later = true
 		C_Timer.After(5, Addon.Soon)   -- (1.2.4) once, for the addon buttons made on a timer after the login
 	end
+	if MelloUI.AddonRing then
+		MelloUI.AddonRing.Soon()
+	end
 end
 
 function M:OnDisable()
@@ -4257,6 +4297,10 @@ function M:OnDisable()
 		menu:Hide()
 	end
 	Addon.GiveAll()   -- (0.22.0) the addons' buttons back on the minimap
+	if MelloUI.AddonRing then
+		MelloUI.AddonRing.Release()
+		Addon.gaveBack = true   -- (on the edge of the map as it is now, not where each stood before)
+	end
 	Addon.Settle()    -- (2.1.117) on its edge as it is now
 	ApplyStand()
 	-- (also a profile load's restart: MinimapPanel lays the map out with the
@@ -4436,6 +4480,9 @@ function M:OnSettingChanged(key, value, db)
 	end
 	ApplyButton()
 	ApplyBar()
+	if MelloUI.AddonRing then
+		MelloUI.AddonRing.Soon()
+	end
 end
 
 MelloUI:Profile("Services", "service window events", eventFrame)

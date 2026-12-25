@@ -2,7 +2,8 @@
 
 ## 2.1.117
 
-- Fixed: with the AddOns Group off, other addons' minimap buttons (Questie's, and every button an addon puts on the minimap's edge, LibDBIcon's or its own) stood inside MelloUI's minimap, often on top of one another, and stayed there when you changed the minimap's Width, Height or shape. Their addons place them for the game's round minimap at login, before MelloUI gives it its size. They now stand on the edge of the minimap as it is, at the place round it their addon gives them, and follow it when it changes, also when you switch MelloUI's minimap off. On a minimap whose Width and Height differ they stand on the edge you see. The game's own buttons are left as they are. /mmdump buttons lists every addon's button and where it stands.
+- New: other addons' minimap buttons (Questie's, and every button an addon puts on the minimap's edge) stand evenly round the outside of the map by default, on the sides with room: right, top and left, never below it. Drag one and let go to move it to another place; the order is kept. They follow the map's size, position and scale, and nothing moves in combat. Minimap > Addon Minimap Buttons chooses Around The Map or In The AddOns Button (the list on the Services bar, the old AddOns Group).
+- Fixed: on a minimap wider than it is tall (or taller than wide), other addons' map markers could be drawn over the zone header or the Services row. Those past the map's edge are now hidden, and ones that their addon keeps on the edge stand on the edge you see.
 
 ## 2.1.116
 
