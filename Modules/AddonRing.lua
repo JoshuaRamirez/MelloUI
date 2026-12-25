@@ -25,6 +25,7 @@ local R = {
 	RINGS = 20,   -- never more rings than this
 	SIZE = 31,    -- a button whose size cannot be read
 	placed = {},  -- [button] = the one point it had before (given back)
+	wrote = setmetatable({}, { __mode = "k" }),   -- [button] = the offsets we last gave it
 	hooked = setmetatable({}, { __mode = "k" }),
 	slots = {},   -- the places of the last layout, in path order (screen pixels)
 	names = {},   -- the buttons of the last layout, in the same order
@@ -268,7 +269,8 @@ function R.Drop(button)
 end
 
 local function IsHeld(button)
-	return IsMouseButtonDown and IsMouseButtonDown("LeftButton") and Safe.Call(button, "IsMouseOver")
+	return IsMouseButtonDown and IsMouseButtonDown("LeftButton")
+		and (R.pressed == button or Safe.Call(button, "IsMouseOver"))
 end
 
 -- a drag whose scripts were replaced since we hooked them (LibDBIcon's lock
@@ -309,6 +311,9 @@ local function Hook(button, name)
 	end
 	Perf.hooksecurefunc(button, "SetPoint", Moved)
 	if button.HookScript then
+		-- (LibDBIcon's Refresh, Lock and Unlock replace the drag scripts and
+		-- with them our hooks; the press is still heard)
+		Perf.HookScript(button, "OnMouseDown", function(self) R.pressed = self end)
 		if button.RegisterForDrag and button.GetScript and not button:GetScript("OnDragStart") then
 			button:RegisterForDrag("LeftButton")
 		end
@@ -327,6 +332,7 @@ local function Place(button, slot, cx, cy, scale)
 	if not R.placed[button] then
 		R.placed[button] = { p, rel, rp, ox, oy }
 	end
+	R.wrote[button] = { x, y }
 	if p == "CENTER" and rel == Minimap and rp == "CENTER" and math.abs(ox - x) < 0.5 and math.abs(oy - y) < 0.5 then
 		return
 	end
@@ -347,8 +353,13 @@ function R.Release()
 	end
 	R.placing = true
 	for button, at in pairs(R.placed) do
-		button:ClearAllPoints()
-		button:SetPoint(at[1], at[2], at[3], at[4], at[5])
+		-- one another addon has taken since (a button bag) is left with it
+		local mine = R.wrote[button]
+		local p, rel, _, x, y = button:GetPoint(1)
+		if mine and p == "CENTER" and rel == Minimap and math.abs(x - mine[1]) < 0.5 and math.abs(y - mine[2]) < 0.5 then
+			button:ClearAllPoints()
+			button:SetPoint(at[1], at[2], at[3], at[4], at[5])
+		end
 		R.placed[button] = nil
 	end
 	R.placing = false

@@ -164,6 +164,7 @@ end
 function MelloUI:GetModule(name) return modules[name] end
 
 _G.SlashCmdList, _G.hooksecurefunc = {}, hook
+MelloUI.MinimapPins = false   -- (loaded further down, as the pin tests need it)
 local ns = { MelloUI = MelloUI }
 assert(loadfile("Modules/Services.lua"))("MelloUI", ns)
 assert(loadfile("Modules/AddonRing.lua"))("MelloUI", ns)
@@ -350,6 +351,66 @@ do
 	modules.MinimapPanel = nil
 	below:ClearAllPoints(); below:SetPoint("CENTER", Minimap, "CENTER", 0, -120)
 	ok(below.a == 0.5, "nothing done on a whole canvas")
+end
+
+--------------------------------------------------------------------------------
+-- The review's findings
+do
+	-- Questie's pins: its own library, not in LibStub
+	local shown = frame(nil, MinimapCluster, 268, 198)
+	modules.MinimapPanel = { MapFrame = function() return shown end }
+	Minimap.w, Minimap.h = 268, 268
+	local qpin = frame("QuestieFrame1", Minimap, 22, 22)
+	qpin.addon = "Questie"
+	qpin.scripts.OnClick = function() end
+	qpin.a, qpin.mouse = 1, true
+	qpin.GetAlpha = function(self) return self.a end
+	qpin.SetAlpha = function(self, a) self.a = a end
+	qpin.IsMouseEnabled = function(self) return self.mouse end
+	qpin.EnableMouse = function(self, v) self.mouse = v end
+	qpin.points = { { "CENTER", Minimap, "CENTER", 0, -120 } }
+	Minimap.kids[#Minimap.kids + 1] = qpin
+	local hbd = { minimapPins = { [qpin] = {} } }
+	_G.QuestieLoader = { ImportModule = function() return hbd end }
+	MelloUI.MinimapPins.Scan()
+	ok(qpin.a == 0 and qpin.mouse == false, "a Questie pin past the edge is hidden and takes no pointer")
+	R.Apply()
+	ok(qpin.points[1][5] == -120, "a Questie pin never joins the ring")
+	qpin:ClearAllPoints(); qpin:SetPoint("CENTER", Minimap, "CENTER", 0, 0)
+	ok(qpin.a == 1 and qpin.mouse == true, "back on the map, shown and clickable")
+	modules.MinimapPanel, _G.QuestieLoader = nil, nil
+
+	-- drag scripts replaced under our hooks (LibDBIcon's Lock and Unlock)
+	R.Apply()
+	q.scripts.OnDragStart, q.scripts.OnDragStop = function() end, function() end
+	q.scripts.OnMouseDown(q)
+	mouseDown = true
+	q:ClearAllPoints(); q:SetPoint("CENTER", Minimap, "CENTER", 3, 3); run()
+	ok(q.points[1][4] == 3, "still followed as a drag after its scripts were replaced")
+	mouseDown = false
+	cursor = { R.slots[#R.slots].x, R.slots[#R.slots].y }
+	run()
+	ok(R.names[#R.names] == "Questie" and outside(q), "and dropped where it was let go")
+
+	-- a button bag holds one when the ring is given up
+	local bag = frame("SomeBag", UIParent)
+	gk.points = { { "CENTER", bag, "CENTER", 7, 7 } }
+	S.db.addonPlace, S.db.showBar = "group", true
+	R.Apply()
+	ok(gk.points[1][2] == bag, "a bag's button is left with the bag")
+	S.db.addonPlace = "ring"
+
+	-- Services off: on the edge of the map as it is, not the old places
+	R.Apply()
+	for _, f in ipairs({ coins, q }) do f.points = { { "CENTER", Minimap, "CENTER", 40, 40 } } end
+	placeMap(1340, 660, 250, 250)
+	R.Apply()
+	q.points = { { "CENTER", Minimap, "CENTER", -84, 52 } }
+	q.db.minimapPos = 180
+	S.isEnabled = false
+	S:OnDisable(); run()
+	ok(math.abs(math.abs(q.points[1][4]) - 130) < 1, "Services off: a library button stands on the edge, x " .. q.points[1][4])
+	S.isEnabled = true
 end
 
 print(string.format("%d checks, %d failed", checks, fails))

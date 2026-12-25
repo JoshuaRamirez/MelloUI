@@ -1511,6 +1511,9 @@ function Addon.Own(f, pins)
 	if not name or Addon.libs[f] or (pins and pins[f]) or Safe.Call(f, "IsForbidden") or Safe.Call(f, "IsProtected") then
 		return nil
 	end
+	if MelloUI.MinimapPins and MelloUI.MinimapPins.IsPin(f) then
+		return nil   -- (a map pin, Questie's own library included)
+	end
 	local maker = Addon.Maker(name)
 	if not maker or maker:sub(1, 7) == "MelloUI" then
 		return nil
@@ -4296,6 +4299,7 @@ function M:OnDisable()
 	Addon.GiveAll()   -- (0.22.0) the addons' buttons back on the minimap
 	if MelloUI.AddonRing then
 		MelloUI.AddonRing.Release()
+		Addon.gaveBack = true   -- (on the edge of the map as it is now, not where each stood before)
 	end
 	Addon.Settle()    -- (2.1.117) on its edge as it is now
 	ApplyStand()

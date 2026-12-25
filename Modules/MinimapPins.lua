@@ -20,6 +20,7 @@ local Num = Safe.Number
 local P = {
 	hooked = setmetatable({}, { __mode = "k" }),   -- [pin] = its library's data table
 	alpha = setmetatable({}, { __mode = "k" }),    -- [pin] = its own alpha, while hidden
+	mouse = setmetatable({}, { __mode = "k" }),    -- [pin] = true: its mouse taken while hidden
 	libs = setmetatable({}, { __mode = "k" }),     -- [library] = true: its adds watched
 }
 MelloUI.MinimapPins = P
@@ -50,6 +51,10 @@ local function Show(pin)
 	if a then
 		P.alpha[pin] = nil
 		SetAlpha(pin, a)
+		if P.mouse[pin] then
+			P.mouse[pin] = nil
+			pin:EnableMouse(true)
+		end
 	end
 end
 
@@ -81,6 +86,11 @@ function P.Fit(pin)
 	elseif not P.alpha[pin] then
 		P.alpha[pin] = Num(Safe.Call(pin, "GetAlpha")) or 1
 		SetAlpha(pin, 0)
+		-- (unseen, it must not take the pointer from the row under it)
+		if Safe.Call(pin, "IsMouseEnabled") then
+			P.mouse[pin] = true
+			pin:EnableMouse(false)
+		end
 	end
 end
 
@@ -109,27 +119,53 @@ function P.Soon()
 	end)
 end
 
--- every pin library loaded: its pins watched and fitted, its adds heard
-function P.Scan()
+-- every pin library loaded: LibStub's HereBeDragons-Pins and its renamed
+-- copies, and Questie's own (a Questie module, not in LibStub)
+local function Libraries()
+	local out = {}
 	local LS = rawget(_G, "LibStub")
-	if type(LS) ~= "table" or type(LS.libs) ~= "table" then
-		return
+	if type(LS) == "table" and type(LS.libs) == "table" then
+		for name, lib in pairs(LS.libs) do
+			if type(name) == "string" and name:match("^HereBeDragons.*Pins") and type(lib) == "table" then
+				out[#out + 1] = lib
+			end
+		end
 	end
-	for name, lib in pairs(LS.libs) do
-		if type(name) == "string" and name:match("^HereBeDragons.*Pins") and type(lib) == "table" then
-			if not P.libs[lib] then
-				P.libs[lib] = true
-				for _, method in ipairs({ "AddMinimapIconMap", "AddMinimapIconWorld" }) do
-					if type(lib[method]) == "function" then
-						Perf.hooksecurefunc(lib, method, P.Soon)
-					end
+	local loader = rawget(_G, "QuestieLoader")
+	if type(loader) == "table" and type(loader.ImportModule) == "function" then
+		local ok, lib = pcall(loader.ImportModule, loader, "HBDPins")
+		if ok and type(lib) == "table" then
+			out[#out + 1] = lib
+		end
+	end
+	return out
+end
+
+-- true for a frame one of them holds as a minimap pin
+function P.IsPin(f)
+	for _, lib in ipairs(Libraries()) do
+		if type(lib.minimapPins) == "table" and lib.minimapPins[f] then
+			return true
+		end
+	end
+	return false
+end
+
+-- their pins watched and fitted, their adds heard
+function P.Scan()
+	for _, lib in ipairs(Libraries()) do
+		if not P.libs[lib] then
+			P.libs[lib] = true
+			for _, method in ipairs({ "AddMinimapIconMap", "AddMinimapIconWorld" }) do
+				if type(lib[method]) == "function" then
+					Perf.hooksecurefunc(lib, method, P.Soon)
 				end
 			end
-			for pin, data in pairs(type(lib.minimapPins) == "table" and lib.minimapPins or {}) do
-				if type(pin) == "table" and pin.SetAlpha and not Safe.Call(pin, "IsProtected") then
-					Hook(pin, data)
-					P.Fit(pin)
-				end
+		end
+		for pin, data in pairs(type(lib.minimapPins) == "table" and lib.minimapPins or {}) do
+			if type(pin) == "table" and pin.SetAlpha and not Safe.Call(pin, "IsProtected") then
+				Hook(pin, data)
+				P.Fit(pin)
 			end
 		end
 	end
