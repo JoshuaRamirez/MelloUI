@@ -720,12 +720,34 @@ function Button.Power(f)
 	pb:SetStatusBarColor(r or 0, g or 0.4, b or 1)
 end
 
+-- a unit's name as Show Names As (UI Modifications) writes it. A form that
+-- cannot be made (a secret name has no surname to cut out) gives the full
+-- name; UnitName (the first name alone on this client) only when nothing
+-- else reads. A secret name is handed back as it is, never tested
+function Button.ShownName(unit)
+	local ui = MelloUI:GetModule("UIModifications")
+	local mode = ui and ui.isEnabled and ui.db and ui.db.nameFormat or "both"
+	local text = MelloUI:UnitNameAs(unit, mode)
+	if not Secret(text) and text == nil and mode ~= "both" then
+		text = MelloUI:UnitNameAs(unit, "both")
+	end
+	if Secret(text) or text ~= nil then
+		return text
+	end
+	local ok, n = pcall(UnitName, unit)
+	if ok then
+		return n
+	end
+	return nil
+end
+
 -- a name, cut to the setting's length (a plain one; a secret one as it is)
 function Button.Name(f)
-	local name = f.sample and f.sample.name
-	if not f.sample and f.unit then
-		local ok, n = pcall(UnitName, f.unit)
-		name = ok and n or nil
+	local name
+	if f.sample then
+		name = f.sample.name
+	elseif f.unit then
+		name = Button.ShownName(f.unit)
 	end
 	local most = DB().nameLength or 0
 	if most > 0 and type(name) == "string" and not Secret(name) and #name > most then
@@ -743,7 +765,10 @@ function Button.Name(f)
 		end
 		name = name:sub(1, cut)
 	end
-	f.name:SetText(name or "")
+	if not Secret(name) and name == nil then
+		name = ""
+	end
+	f.name:SetText(name)
 	Button.NameColour(f)
 end
 

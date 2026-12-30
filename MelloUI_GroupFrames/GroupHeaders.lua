@@ -1156,6 +1156,12 @@ local function Listen()
 			H:Layout()
 		end
 	end, "GroupFrames.flip")
+	-- Show Names As changed (UI Modifications hands it to Unit Frames): the names written again
+	MelloUI:On("setting", function(module, key)
+		if key == "nameFormat" and (module == "UnitFrames" or module == "UIModifications") then
+			Each(Button.Name)
+		end
+	end, "GroupFrames.names")
 	MelloUI:On("module", function(name)
 		if name == "UnitFrames" then
 			H:Layout()

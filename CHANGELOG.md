@@ -4,6 +4,7 @@
 
 - New: other addons' minimap buttons (Questie's, and every button an addon puts on the minimap's edge) stand evenly round the outside of the map by default, on the sides with room: right, top and left, never below it. Drag one and let go to move it to another place; the order is kept. They follow the map's size, position and scale, and nothing moves in combat. Minimap > Addon Minimap Buttons chooses Around The Map or In The AddOns Button (the list on the Services bar, the old AddOns Group).
 - Fixed: on a minimap wider than it is tall (or taller than wide), other addons' map markers could be drawn over the zone header or the Services row. Those past the map's edge are now hidden, and ones that their addon keeps on the edge stand on the edge you see.
+- Fixed: MelloUI's own party, raid and portrait party frames showed the first name only, whatever Show Names As (UI Modifications) was set to. They now write the name in that form, surname included; a name too long for its frame is cut at its end, and Name Length still applies.
 
 ## 2.1.116
 
