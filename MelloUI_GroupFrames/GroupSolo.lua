@@ -673,7 +673,8 @@ local function Look(f)
 		return
 	end
 	local unit = f.unit
-	local okN, name = pcall(UnitName, unit)
+	-- (the whole shown form as `first`, with no `last`: the painter writes it as it is)
+	local okN, name = pcall(Button.ShownName, unit)
 	local okC, _, class = pcall(UnitClass, unit)
 	local okP, _, token = pcall(UnitPowerType, unit)
 	s.first, s.last = okN and Text(name) or "", nil
